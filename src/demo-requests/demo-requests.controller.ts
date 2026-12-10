@@ -11,6 +11,8 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AdminAccessGuard } from '../common/guards/admin-access.guard';
 import { DemoRequestsService } from './demo-requests.service';
 import { CreateDemoRequestDto } from './dto/create-demo-request.dto';
+import { hours } from '@nestjs/throttler';
+import { ThrottleByIp } from '../common/throttle/throttle';
 
 // Llamado sin autenticación desde el formulario público de
 // absolute-systems-web (ver src/lib/api.ts allá) — cualquier visitante puede
@@ -22,6 +24,7 @@ export class DemoRequestsPublicController {
   constructor(private readonly demoRequests: DemoRequestsService) {}
 
   @Post()
+  @ThrottleByIp(5, hours(1))
   create(@Body() dto: CreateDemoRequestDto) {
     return this.demoRequests.create(dto);
   }

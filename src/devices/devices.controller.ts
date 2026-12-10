@@ -8,6 +8,8 @@ import { DevicesService } from './devices.service';
 import { CreateDeviceDto } from './dto/create-device.dto';
 import { PairDeviceDto } from './dto/pair-device.dto';
 import { CreatePairingCodeDto } from './dto/create-pairing-code.dto';
+import { minutes } from '@nestjs/throttler';
+import { ThrottleByIp } from '../common/throttle/throttle';
 
 @ApiTags('admin/devices')
 @ApiBearerAuth('bearer')
@@ -84,6 +86,7 @@ export class DevicesPairingController {
   constructor(private readonly devices: DevicesService) {}
 
   @Post('pair')
+  @ThrottleByIp(10, minutes(15))
   pair(@Body() dto: PairDeviceDto) {
     return this.devices.pair(dto);
   }

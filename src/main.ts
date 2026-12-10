@@ -1,4 +1,5 @@
 import { NestFactory } from '@nestjs/core';
+import { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module';
 import { configureApp } from './app.setup';
@@ -6,7 +7,14 @@ import { configureApp } from './app.setup';
 const { version } = require('../../package.json') as { version: string };
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create<NestExpressApplication>(AppModule);
+
+  // En producción la app corre detrás de nginx (TLS), así que la IP del socket es la del proxy. `trust proxy` hace que
+  // req.ip tome la IP real de X-Forwarded-For — sin esto el límite de intentos (common/throttle) metería a TODOS los
+  // clientes en el mismo contador. Por defecto solo se confía en un proxy en la misma máquina ('loopback'); si nginx
+  // vive en otro host, poner su IP/subred en TRUST_PROXY. Ojo: confiar en más de lo necesario deja que cualquiera
+  // falsifique su IP con el header.
+  app.set('trust proxy', parseTrustProxy(process.env.TRUST_PROXY));
 
   // pos-root-dashboard es un SPA servido desde un origen distinto (no hay
   // reverse proxy compartido) — sin esto, cualquier fetch desde el
@@ -31,6 +39,28 @@ async function bootstrap() {
 
   configureApp(app);
 
+  // Swagger expone el mapa completo de la API: apagado en producción salvo que SWAGGER_ENABLED=true. Sin la variable,
+  // queda prendido fuera de producción (desarrollo local).
+  const swaggerEnabled = process.env.SWAGGER_ENABLED
+    ? process.env.SWAGGER_ENABLED === 'true'
+    : process.env.NODE_ENV !== 'production';
+  if (swaggerEnabled) {
+    setupSwagger(app);
+  }
+
+  await app.listen(process.env.PORT ?? 3000);
+}
+
+function parseTrustProxy(value: string | undefined): boolean | number | string {
+  const trimmed = value?.trim();
+  if (!trimmed) return 'loopback';
+  if (trimmed === 'true') return true;
+  if (trimmed === 'false') return false;
+  if (/^\d+$/.test(trimmed)) return Number(trimmed);
+  return trimmed;
+}
+
+function setupSwagger(app: NestExpressApplication) {
   const config = new DocumentBuilder()
     .setTitle('Absolute POS — Cloud API')
     .setDescription(
@@ -48,7 +78,6 @@ async function bootstrap() {
     .build();
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('docs', app, document);
-
-  await app.listen(process.env.PORT ?? 3000);
 }
+
 void bootstrap();

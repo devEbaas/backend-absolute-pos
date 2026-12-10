@@ -15,6 +15,7 @@ import { PlatformAdminsService } from './platform-admins.service';
 import { CreatePlatformAdminDto } from './dto/create-platform-admin.dto';
 import { PlatformAdminLoginDto } from './dto/platform-admin-login.dto';
 import { UpdatePlatformAdminDto } from './dto/update-platform-admin.dto';
+import { ThrottleBrowserLogin } from '../common/throttle/throttle';
 
 // Bootstrap del primer platform admin — master-key gated, como
 // UsersAdminController. El operador lo llama una sola vez desde la
@@ -71,6 +72,7 @@ export class PlatformAuthController {
   constructor(private readonly platformAdmins: PlatformAdminsService) {}
 
   @Post('login')
+  @ThrottleBrowserLogin()
   login(@Body() dto: PlatformAdminLoginDto) {
     return this.platformAdmins.login(dto.identifier, dto.password);
   }
