@@ -60,6 +60,7 @@ jobs:
           MARKETING_ORIGINS: ${{ vars.MARKETING_ORIGINS }}
           TRUST_PROXY: ${{ vars.TRUST_PROXY }}
           SWAGGER_ENABLED: ${{ vars.SWAGGER_ENABLED }}
+          HOST: ${{ vars.HOST }}
         run: |
           cat > deploy.env <<ENVEOF
           NODE_ENV=$NODE_ENV
@@ -77,6 +78,7 @@ jobs:
 
           TRUST_PROXY=${TRUST_PROXY:-loopback}
           SWAGGER_ENABLED=${SWAGGER_ENABLED:-false}
+          HOST=$HOST
           ENVEOF
           rsync -az deploy.env ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}:/opt/absolute-pos-backend/.env
           rm -f deploy.env

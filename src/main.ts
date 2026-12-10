@@ -48,7 +48,16 @@ async function bootstrap() {
     setupSwagger(app);
   }
 
-  await app.listen(process.env.PORT ?? 3000);
+  // HOST=127.0.0.1 hace que el puerto solo se alcance desde la misma máquina (nginx), no desde internet: sin eso,
+  // cualquiera puede saltarse nginx (TLS y la IP real para el límite de intentos). Sin la variable escucha en todas las
+  // interfaces, como antes.
+  const port = process.env.PORT ?? 3000;
+  const host = process.env.HOST?.trim();
+  if (host) {
+    await app.listen(port, host);
+  } else {
+    await app.listen(port);
+  }
 }
 
 function parseTrustProxy(value: string | undefined): boolean | number | string {
