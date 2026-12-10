@@ -8,6 +8,7 @@ import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
 import { PrismaService } from '../../prisma/prisma.service';
 import { extractBearerToken, hashApiKey } from '../crypto.util';
+import { resolveBusinessSession } from './jwt-auth.guard';
 
 interface AdminJwtClaims {
   sub: string;
@@ -15,6 +16,7 @@ interface AdminJwtClaims {
   deviceId: string;
   role: string;
   username: string;
+  scope?: string;
 }
 
 declare module 'express' {
@@ -55,14 +57,24 @@ export class DeviceOrAdminGuard implements CanActivate {
       return true;
     }
 
+    let payload: AdminJwtClaims | null = null;
     try {
-      const payload = await this.jwtService.verifyAsync<AdminJwtClaims>(token);
-      if (payload.role === 'admin') {
-        req.businessId = payload.businessId;
-        return true;
-      }
+      payload = await this.jwtService.verifyAsync<AdminJwtClaims>(token);
     } catch {
       // cae al throw de abajo
+    }
+    if (payload?.sub && payload.businessId && !payload.scope) {
+      // Mismo chequeo de revocación que JwtAuthGuard (usuario activo, dispositivo no revocado, rol vigente).
+      const session = await resolveBusinessSession(this.prisma, {
+        userId: payload.sub,
+        businessId: payload.businessId,
+        deviceId: payload.deviceId,
+        username: payload.username,
+      });
+      if (session.role === 'admin') {
+        req.businessId = session.businessId;
+        return true;
+      }
     }
 
     throw new UnauthorizedException('Token de dispositivo o de admin inválido');

@@ -8,6 +8,7 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
 import { extractBearerToken } from '../crypto.util';
+import { PrismaService } from '../../prisma/prisma.service';
 
 export interface MobileAuthPayload {
   userId: string;
@@ -50,7 +51,10 @@ declare module 'express' {
 // (`where: { businessId: undefined }` no filtra) y una lectura devolvería datos de TODOS los negocios.
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
-  constructor(private readonly jwtService: JwtService) {}
+  constructor(
+    private readonly jwtService: JwtService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<Request>();
@@ -59,23 +63,80 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Token requerido');
     }
 
+    let payload: JwtClaims;
     try {
-      const payload = await this.jwtService.verifyAsync<JwtClaims>(token);
-      if (payload.scope || !payload.sub || !payload.businessId) {
-        throw new Error('token de otro tipo');
-      }
-      req.auth = {
-        userId: payload.sub,
-        businessId: payload.businessId,
-        deviceId: payload.deviceId as string,
-        role: payload.role,
-        username: payload.username,
-      };
-      return true;
+      payload = await this.jwtService.verifyAsync<JwtClaims>(token);
     } catch {
       throw new UnauthorizedException('Token inválido o expirado');
     }
+    if (payload.scope || !payload.sub || !payload.businessId) {
+      throw new UnauthorizedException('Token inválido o expirado');
+    }
+
+    req.auth = await resolveBusinessSession(this.prisma, {
+      userId: payload.sub,
+      businessId: payload.businessId,
+      deviceId: payload.deviceId,
+      username: payload.username,
+    });
+    return true;
   }
+}
+
+/**
+ * Revocación sin esperar a que venza el JWT (12 h): en cada petición se confirma contra la base que el usuario sigue
+ * activo y, si el token salió de un dispositivo, que ese dispositivo no fue revocado. El rol también se toma de la base
+ * — si el dueño le quita "admin" a alguien, deja de valer en la siguiente petición. Son dos búsquedas por llave primaria.
+ *
+ * El mensaje del dispositivo revocado contiene "Dispositivo" a propósito: absolute-mobile (api_client.dart) lo usa para
+ * pasar a su estado de dispositivo revocado en lugar de pedir la contraseña otra vez.
+ */
+export async function resolveBusinessSession(
+  prisma: PrismaService,
+  claims: {
+    userId: string;
+    businessId: string;
+    deviceId?: string;
+    username: string;
+  },
+): Promise<MobileAuthPayload> {
+  const [user, device] = await Promise.all([
+    prisma.user.findUnique({
+      where: { id: claims.userId },
+      select: { businessId: true, active: true, role: true, username: true },
+    }),
+    claims.deviceId
+      ? prisma.device.findUnique({
+          where: { id: claims.deviceId },
+          select: { businessId: true, revokedAt: true },
+        })
+      : Promise.resolve(null),
+  ]);
+
+  if (!user || user.businessId !== claims.businessId) {
+    throw new UnauthorizedException('Token inválido o expirado');
+  }
+  if (claims.deviceId) {
+    if (!device || device.businessId !== claims.businessId) {
+      throw new UnauthorizedException('Token inválido o expirado');
+    }
+    if (device.revokedAt) {
+      throw new UnauthorizedException('Dispositivo revocado');
+    }
+  }
+  if (!user.active) {
+    throw new UnauthorizedException(
+      'Usuario inactivo. Contacta al administrador',
+    );
+  }
+
+  return {
+    userId: claims.userId,
+    businessId: claims.businessId,
+    deviceId: claims.deviceId as string,
+    role: user.role,
+    username: user.username,
+  };
 }
 
 // Las rutas de la app móvil (specs/22): además de un token de negocio exigen que venga de un DISPOSITIVO emparejado
