@@ -54,9 +54,13 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           MASTER_API_KEY: ${{ secrets.MASTER_API_KEY }}
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
+          PLATFORM_JWT_SECRET: ${{ secrets.PLATFORM_JWT_SECRET }}
           OFFLINE_LICENSE_PRIVATE_KEY: ${{ secrets.OFFLINE_LICENSE_SECRET }}
           DASHBOARD_ORIGINS: ${{ vars.DASHBOARD_ORIGINS }}
           MARKETING_ORIGINS: ${{ vars.MARKETING_ORIGINS }}
+          TRUST_PROXY: ${{ vars.TRUST_PROXY }}
+          SWAGGER_ENABLED: ${{ vars.SWAGGER_ENABLED }}
+          HOST: ${{ vars.HOST }}
         run: |
           cat > deploy.env <<ENVEOF
           NODE_ENV=$NODE_ENV
@@ -66,10 +70,15 @@ jobs:
 
           MASTER_API_KEY=$MASTER_API_KEY
           JWT_SECRET=$JWT_SECRET
+          PLATFORM_JWT_SECRET=$PLATFORM_JWT_SECRET
           OFFLINE_LICENSE_PRIVATE_KEY=$OFFLINE_LICENSE_PRIVATE_KEY
 
           DASHBOARD_ORIGINS=$DASHBOARD_ORIGINS
           MARKETING_ORIGINS=$MARKETING_ORIGINS
+
+          TRUST_PROXY=${TRUST_PROXY:-loopback}
+          SWAGGER_ENABLED=${SWAGGER_ENABLED:-false}
+          HOST=$HOST
           ENVEOF
           rsync -az deploy.env ${{ secrets.SERVER_USER }}@${{ secrets.SERVER_HOST }}:/opt/absolute-pos-backend/.env
           rm -f deploy.env

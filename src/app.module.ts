@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ThrottlerModule } from '@nestjs/throttler';
+import { throttlerOptions } from './common/throttle/throttle';
 import { PrismaModule } from './prisma/prisma.module';
 import { HealthModule } from './health/health.module';
 import { BusinessesModule } from './businesses/businesses.module';
@@ -25,6 +27,7 @@ import { WebQuoteRequestsModule } from './web-quote-requests/web-quote-requests.
 @Module({
   imports: [
     ConfigModule.forRoot({ isGlobal: true }),
+    ThrottlerModule.forRoot(throttlerOptions()),
     PrismaModule,
     HealthModule,
     PlatformAdminsModule,

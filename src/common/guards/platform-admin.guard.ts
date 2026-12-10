@@ -7,6 +7,8 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import { Request } from 'express';
 import { extractBearerToken } from '../crypto.util';
+import { platformJwtSecret } from '../platform-jwt';
+import { PrismaService } from '../../prisma/prisma.service';
 
 export interface PlatformAdminAuthPayload {
   id: string;
@@ -34,7 +36,10 @@ declare module 'express' {
 // spaces sharing one secret, kept apart purely by claim shape.
 @Injectable()
 export class PlatformAdminGuard implements CanActivate {
-  constructor(private readonly jwtService: JwtService) {}
+  constructor(
+    private readonly jwtService: JwtService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<Request>();
@@ -44,9 +49,15 @@ export class PlatformAdminGuard implements CanActivate {
     }
 
     try {
-      const payload =
-        await this.jwtService.verifyAsync<PlatformAdminJwtClaims>(token);
+      const payload = await this.jwtService.verifyAsync<PlatformAdminJwtClaims>(
+        token,
+        { secret: platformJwtSecret() },
+      );
       if (payload.scope !== 'platform-admin') {
+        throw new UnauthorizedException('Token inválido o expirado');
+      }
+      // Un admin desactivado o borrado pierde el acceso al instante, sin esperar a que venza su token.
+      if (!(await isActivePlatformAdmin(this.prisma, payload.sub))) {
         throw new UnauthorizedException('Token inválido o expirado');
       }
       req.platformAdmin = { id: payload.sub, username: payload.username };
@@ -55,4 +66,15 @@ export class PlatformAdminGuard implements CanActivate {
       throw new UnauthorizedException('Token inválido o expirado');
     }
   }
+}
+
+export async function isActivePlatformAdmin(
+  prisma: PrismaService,
+  id: string,
+): Promise<boolean> {
+  const admin = await prisma.platformAdmin.findUnique({
+    where: { id },
+    select: { active: true },
+  });
+  return admin?.active === true;
 }

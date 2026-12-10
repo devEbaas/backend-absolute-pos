@@ -5,6 +5,8 @@ import type { Request } from 'express';
 import { AdminAccessGuard } from '../common/guards/admin-access.guard';
 import { CreateOfflineLicenseRequestDto } from './dto/create-offline-license-request.dto';
 import { OfflineLicensesService } from './offline-licenses.service';
+import { hours, minutes } from '@nestjs/throttler';
+import { ThrottleByIp } from '../common/throttle/throttle';
 
 // Público — sin guard, igual que DemoRequestsPublicController. El
 // hardwareId es la única identidad; no requiere que la instalación esté
@@ -15,11 +17,13 @@ export class OfflineLicensesPublicController {
   constructor(private readonly offlineLicenses: OfflineLicensesService) {}
 
   @Post('request')
+  @ThrottleByIp(10, hours(1))
   request(@Body() dto: CreateOfflineLicenseRequestDto) {
     return this.offlineLicenses.request(dto);
   }
 
   @Get('status/:hardwareId')
+  @ThrottleByIp(30, minutes(1))
   getStatus(@Param('hardwareId') hardwareId: string) {
     return this.offlineLicenses.getStatus(hardwareId);
   }

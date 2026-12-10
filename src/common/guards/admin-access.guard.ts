@@ -10,7 +10,9 @@ import { extractBearerToken, safeEqual } from '../crypto.util';
 // Reutiliza la misma extensión de Request declarada en platform-admin.guard —
 // TS mezcla la augmentation del módulo 'express' sin importar en qué guard
 // se declaró primero.
-import './platform-admin.guard';
+import { isActivePlatformAdmin } from './platform-admin.guard';
+import { platformJwtSecret } from '../platform-jwt';
+import { PrismaService } from '../../prisma/prisma.service';
 
 interface PlatformAdminJwtClaims {
   sub: string;
@@ -26,7 +28,10 @@ interface PlatformAdminJwtClaims {
 // version those controllers used before the dashboard existed.
 @Injectable()
 export class AdminAccessGuard implements CanActivate {
-  constructor(private readonly jwtService: JwtService) {}
+  constructor(
+    private readonly jwtService: JwtService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     const req = context.switchToHttp().getRequest<Request>();
@@ -41,9 +46,14 @@ export class AdminAccessGuard implements CanActivate {
     }
 
     try {
-      const payload =
-        await this.jwtService.verifyAsync<PlatformAdminJwtClaims>(token);
-      if (payload.scope === 'platform-admin') {
+      const payload = await this.jwtService.verifyAsync<PlatformAdminJwtClaims>(
+        token,
+        { secret: platformJwtSecret() },
+      );
+      if (
+        payload.scope === 'platform-admin' &&
+        (await isActivePlatformAdmin(this.prisma, payload.sub))
+      ) {
         // Deja identidad disponible para endpoints que auditan quién actuó
         // (ej. LicensesService.approve) — queda undefined en el camino de
         // master key, que no tiene un admin asociado.

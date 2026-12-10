@@ -15,6 +15,10 @@ if (!existsSync(file)) {
 }
 config({ path: file, override: true, quiet: true });
 
+// Las pruebas hacen login cientos de veces seguidas desde 127.0.0.1: sin esto chocarían con el límite de intentos.
+// throttle.e2e-spec.ts lo vuelve a prender para probarlo.
+process.env.THROTTLE_DISABLED ??= 'true';
+
 const url = process.env.DATABASE_URL ?? '';
 const dbName = decodeURIComponent(new URL(url).pathname.replace(/^\//, ''));
 if (!dbName.endsWith('_e2e')) {

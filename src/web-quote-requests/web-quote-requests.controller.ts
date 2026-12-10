@@ -11,6 +11,8 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AdminAccessGuard } from '../common/guards/admin-access.guard';
 import { WebQuoteRequestsService } from './web-quote-requests.service';
 import { CreateWebQuoteRequestDto } from './dto/create-web-quote-request.dto';
+import { hours } from '@nestjs/throttler';
+import { ThrottleByIp } from '../common/throttle/throttle';
 
 // Llamado sin autenticación desde el formulario de dudas/cambios sugeridos
 // de una cotización en absolute-systems-web (ver src/lib/api.ts allá) —
@@ -25,6 +27,7 @@ export class WebQuoteRequestsPublicController {
   constructor(private readonly webQuoteRequests: WebQuoteRequestsService) {}
 
   @Post()
+  @ThrottleByIp(5, hours(1))
   create(@Body() dto: CreateWebQuoteRequestDto) {
     return this.webQuoteRequests.create(dto);
   }

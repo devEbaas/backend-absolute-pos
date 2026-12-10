@@ -7,7 +7,7 @@ import {
 import type { IncomingMessage } from 'http';
 import type { WebSocket } from 'ws';
 import { PrismaService } from '../prisma/prisma.service';
-import { hashApiKey } from '../common/crypto.util';
+import { extractBearerToken, hashApiKey } from '../common/crypto.util';
 
 interface RegisteredSocket extends WebSocket {
   businessId?: string;
@@ -19,7 +19,9 @@ interface RegisteredSocket extends WebSocket {
 // ciclo de polling (hasta 5 min de backoff — ver worker.js del lado
 // desktop). Puramente aditivo: si un dispositivo nunca se conecta aquí, el
 // polling normal de /sync/pull sigue funcionando exactamente igual.
-@WebSocketGateway({ path: '/ws' })
+// maxPayload: el servidor solo EMITE avisos; los clientes no tienen nada que mandar, así que no se aceptan mensajes
+// grandes (el default de `ws` es 100 MiB).
+@WebSocketGateway({ path: '/ws', maxPayload: 4 * 1024 })
 export class SyncGateway implements OnGatewayConnection, OnGatewayDisconnect {
   private readonly logger = new Logger(SyncGateway.name);
   private readonly clientsByBusiness = new Map<string, Set<RegisteredSocket>>();
@@ -27,7 +29,7 @@ export class SyncGateway implements OnGatewayConnection, OnGatewayDisconnect {
   constructor(private readonly prisma: PrismaService) {}
 
   async handleConnection(client: RegisteredSocket, request: IncomingMessage) {
-    const token = this.extractToken(request.url);
+    const token = this.extractToken(request);
     const device = token
       ? await this.prisma.device.findUnique({
           where: { apiKeyHash: hashApiKey(token) },
@@ -73,7 +75,12 @@ export class SyncGateway implements OnGatewayConnection, OnGatewayDisconnect {
     }
   }
 
-  private extractToken(url?: string): string | null {
+  // Preferido: header `Authorization: Bearer <api key>` (no queda en logs de nginx). `?token=` se mantiene porque es lo
+  // que mandan los desktops ya instalados (absolute-electron-pos realtime.js) y no se puede quitar mientras existan.
+  private extractToken(request: IncomingMessage): string | null {
+    const fromHeader = extractBearerToken(request.headers.authorization);
+    if (fromHeader) return fromHeader;
+    const url = request.url;
     if (!url) return null;
     const query = url.split('?')[1];
     if (!query) return null;

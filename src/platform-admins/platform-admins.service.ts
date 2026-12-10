@@ -5,6 +5,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { platformJwtSecret } from '../common/platform-jwt';
 import { PrismaService } from '../prisma/prisma.service';
 import { hashPassword, comparePassword } from '../common/password.util';
 import { CreatePlatformAdminDto } from './dto/create-platform-admin.dto';
@@ -109,11 +110,14 @@ export class PlatformAdminsService {
     // scope: "platform-admin" es lo único que PlatformAdminGuard exige, y lo
     // que lo distingue de un JWT de cajero (POST /auth/login) firmado con el
     // mismo secreto — ver el comentario en platform-admin.guard.ts.
-    const token = await this.jwtService.signAsync({
-      sub: admin.id,
-      username: admin.username,
-      scope: 'platform-admin',
-    });
+    const token = await this.jwtService.signAsync(
+      {
+        sub: admin.id,
+        username: admin.username,
+        scope: 'platform-admin',
+      },
+      { secret: platformJwtSecret() },
+    );
 
     return {
       token,

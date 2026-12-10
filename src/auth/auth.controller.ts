@@ -5,6 +5,10 @@ import { DeviceAuthGuard } from '../common/guards/device-auth.guard';
 import { AuthService } from './auth.service';
 import { LoginDto } from './dto/login.dto';
 import { BusinessAdminLoginDto } from './dto/business-admin-login.dto';
+import {
+  ThrottleBrowserLogin,
+  ThrottleDeviceLogin,
+} from '../common/throttle/throttle';
 
 // Gated by DeviceAuthGuard: the mobile install authenticates itself first
 // (device api key, provisioned the same way as an Electron install — see
@@ -19,6 +23,7 @@ export class AuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Post('login')
+  @ThrottleDeviceLogin()
   login(@Req() req: Request, @Body() dto: LoginDto) {
     return this.auth.login(
       req.device!.businessId,
@@ -39,6 +44,7 @@ export class BusinessAdminAuthController {
   constructor(private readonly auth: AuthService) {}
 
   @Post('login')
+  @ThrottleBrowserLogin()
   login(@Body() dto: BusinessAdminLoginDto) {
     return this.auth.loginOwner(dto.businessSlug, dto.username, dto.password);
   }

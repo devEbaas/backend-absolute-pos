@@ -133,6 +133,12 @@ describe('POST /auth/login (specs/22 §3.1)', () => {
       );
     });
 
+    it('usuario inactivo con contraseña incorrecta: 401, no delata que la cuenta existe', async () => {
+      await seedUser(h.prisma, seed.business.id, { active: false });
+      const res = await login({ username: 'ana', password: 'mal' }).expect(401);
+      expect(res.body.message).toBe('Usuario o contraseña incorrectos');
+    });
+
     it('usuario solo del escritorio (sin contraseña en la nube): 401, igual que una contraseña equivocada', async () => {
       await seedUser(h.prisma, seed.business.id, { withPassword: false });
       const res = await login({ username: 'ana', password: 'secreto' }).expect(

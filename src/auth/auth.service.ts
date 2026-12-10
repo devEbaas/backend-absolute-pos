@@ -36,15 +36,16 @@ export class AuthService {
     if (!user?.passwordHash) {
       throw new UnauthorizedException('Usuario o contraseña incorrectos');
     }
+    // La contraseña se revisa ANTES que `active`: al revés, un 403 "inactivo" con cualquier contraseña delataba que
+    // la cuenta existe.
+    const valid = await comparePassword(password, user.passwordHash);
+    if (!valid) {
+      throw new UnauthorizedException('Usuario o contraseña incorrectos');
+    }
     if (!user.active) {
       throw new ForbiddenException(
         'Usuario inactivo. Contacta al administrador',
       );
-    }
-
-    const valid = await comparePassword(password, user.passwordHash);
-    if (!valid) {
-      throw new UnauthorizedException('Usuario o contraseña incorrectos');
     }
 
     const token = await this.jwtService.signAsync({
@@ -108,15 +109,16 @@ export class AuthService {
     if (!user?.passwordHash) {
       throw new UnauthorizedException('Usuario o contraseña incorrectos');
     }
+    // La contraseña se revisa ANTES que `active`: al revés, un 403 "inactivo" con cualquier contraseña delataba que
+    // la cuenta existe.
+    const valid = await comparePassword(password, user.passwordHash);
+    if (!valid) {
+      throw new UnauthorizedException('Usuario o contraseña incorrectos');
+    }
     if (!user.active) {
       throw new ForbiddenException(
         'Usuario inactivo. Contacta al administrador',
       );
-    }
-
-    const valid = await comparePassword(password, user.passwordHash);
-    if (!valid) {
-      throw new UnauthorizedException('Usuario o contraseña incorrectos');
     }
 
     const token = await this.jwtService.signAsync({
