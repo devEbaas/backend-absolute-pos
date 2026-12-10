@@ -216,6 +216,10 @@ model DemoRequest {
   // sitio de marketing; sin enum de Postgres para no acoplar ambos repos a
   // una migración compartida si cambia el catálogo de ediciones.
   edition      String
+  // WhatsApp/teléfono o correo en un solo campo, texto libre (mismo criterio
+  // que WebQuoteRequest.contact). Nullable: las filas anteriores al campo no
+  // tienen contacto y no se rellenan; el DTO decide si es obligatorio.
+  contact      String?
   contacted    Boolean   @default(false)
   contactedAt  DateTime? @map("contacted_at")
   createdAt    DateTime  @default(now()) @map("created_at")
