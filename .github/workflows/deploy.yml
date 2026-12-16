@@ -61,6 +61,8 @@ jobs:
           TRUST_PROXY: ${{ vars.TRUST_PROXY }}
           SWAGGER_ENABLED: ${{ vars.SWAGGER_ENABLED }}
           HOST: ${{ vars.HOST }}
+          COMANDA_API_URL: ${{ vars.COMANDA_API_URL }}
+          COMANDA_ADMIN_API_KEY: ${{ secrets.COMANDA_ADMIN_API_KEY }}
         run: |
           cat > deploy.env <<ENVEOF
           NODE_ENV=$NODE_ENV
@@ -75,6 +77,9 @@ jobs:
 
           DASHBOARD_ORIGINS=$DASHBOARD_ORIGINS
           MARKETING_ORIGINS=$MARKETING_ORIGINS
+
+          COMANDA_API_URL=$COMANDA_API_URL
+          COMANDA_ADMIN_API_KEY=$COMANDA_ADMIN_API_KEY
 
           TRUST_PROXY=${TRUST_PROXY:-loopback}
           SWAGGER_ENABLED=${SWAGGER_ENABLED:-false}

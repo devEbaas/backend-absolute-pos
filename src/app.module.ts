@@ -23,6 +23,7 @@ import { BusinessSettingsModule } from './business-settings/business-settings.mo
 import { DemoRequestsModule } from './demo-requests/demo-requests.module';
 import { OfflineLicensesModule } from './offline-licenses/offline-licenses.module';
 import { WebQuoteRequestsModule } from './web-quote-requests/web-quote-requests.module';
+import { ComandaAdminModule } from './comanda-admin/comanda-admin.module';
 
 @Module({
   imports: [
@@ -49,6 +50,7 @@ import { WebQuoteRequestsModule } from './web-quote-requests/web-quote-requests.
     DemoRequestsModule,
     OfflineLicensesModule,
     WebQuoteRequestsModule,
+    ComandaAdminModule,
   ],
 })
 export class AppModule {}
