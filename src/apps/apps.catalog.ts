@@ -53,7 +53,13 @@ export const APPS: readonly AppDefinition[] = [
     letter: 'C',
     accent: '#b48cff',
     platforms: ['Windows', 'Android', 'Offline'],
-    sections: ['overview', 'comanda-businesses'],
+    // Generar clave manual llega con la llave propia de Comanda (B3).
+    sections: [
+      'overview',
+      'comanda-businesses',
+      'offline-licenses',
+      'demo-requests',
+    ],
   },
   {
     slug: 'absolute-agro',
