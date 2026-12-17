@@ -11,6 +11,7 @@ import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import { AdminAccessGuard } from '../common/guards/admin-access.guard';
 import { DemoRequestsService } from './demo-requests.service';
 import { CreateDemoRequestDto } from './dto/create-demo-request.dto';
+import { ListDemoRequestsQuery } from './dto/list-demo-requests.query';
 import { hours } from '@nestjs/throttler';
 import { ThrottleByIp } from '../common/throttle/throttle';
 
@@ -41,8 +42,8 @@ export class DemoRequestsAdminController {
   constructor(private readonly demoRequests: DemoRequestsService) {}
 
   @Get()
-  findAll(@Query('contacted') contacted?: string) {
-    return this.demoRequests.findAll(contacted);
+  findAll(@Query() query: ListDemoRequestsQuery) {
+    return this.demoRequests.findAll(query.contacted, query.app);
   }
 
   @Post(':id/contacted')

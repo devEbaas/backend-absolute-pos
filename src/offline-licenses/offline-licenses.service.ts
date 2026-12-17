@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOfflineLicenseRequestDto } from './dto/create-offline-license-request.dto';
 import { generateOfflineLicenseKey } from '../common/license-signing.util';
+import { DEFAULT_APP, type AppSlug } from '../apps/apps.catalog';
 
 @Injectable()
 export class OfflineLicensesService {
@@ -14,13 +15,16 @@ export class OfflineLicensesService {
   // volver a pedirse (reinicia a pending), mismo patrón que LicensesService.
   async request(dto: CreateOfflineLicenseRequestDto) {
     const hardwareId = dto.hardwareId.toUpperCase();
+    const app = dto.app ?? DEFAULT_APP;
+    const key = { app_hardwareId: { app, hardwareId } };
     const existing = await this.prisma.offlineLicenseRequest.findUnique({
-      where: { hardwareId },
+      where: key,
     });
 
     if (!existing) {
       return this.prisma.offlineLicenseRequest.create({
         data: {
+          app,
           hardwareId,
           contactName: dto.contactName,
           businessName: dto.businessName,
@@ -30,7 +34,7 @@ export class OfflineLicensesService {
 
     if (existing.status === 'rejected') {
       return this.prisma.offlineLicenseRequest.update({
-        where: { hardwareId },
+        where: key,
         data: {
           status: 'pending',
           contactName: dto.contactName ?? existing.contactName,
@@ -48,9 +52,11 @@ export class OfflineLicensesService {
 
   // Público — respuesta mínima a propósito (solo lo que la app necesita
   // para activarse), no expone contactName/businessName/id.
-  async getStatus(hardwareId: string) {
+  async getStatus(hardwareId: string, app: AppSlug = DEFAULT_APP) {
     const request = await this.prisma.offlineLicenseRequest.findUnique({
-      where: { hardwareId: hardwareId.toUpperCase() },
+      where: {
+        app_hardwareId: { app, hardwareId: hardwareId.toUpperCase() },
+      },
     });
     if (!request) {
       return { status: 'none', licenseKey: null };
@@ -58,9 +64,9 @@ export class OfflineLicensesService {
     return { status: request.status, licenseKey: request.licenseKey };
   }
 
-  findAll(status?: string) {
+  findAll(status?: string, app?: AppSlug) {
     return this.prisma.offlineLicenseRequest.findMany({
-      where: status ? { status } : undefined,
+      where: { ...(status ? { status } : {}), ...(app ? { app } : {}) },
       orderBy: { requestedAt: 'desc' },
     });
   }

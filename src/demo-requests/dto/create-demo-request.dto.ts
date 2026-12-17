@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { OptionalAppDto } from '../../apps/app-field';
 import { Transform } from 'class-transformer';
 import {
   IsIn,
@@ -13,7 +14,7 @@ import {
 export const DEMO_REQUEST_EDITIONS = ['offline', 'cloud', 'tablet'] as const;
 export type DemoRequestEdition = (typeof DEMO_REQUEST_EDITIONS)[number];
 
-export class CreateDemoRequestDto {
+export class CreateDemoRequestDto extends OptionalAppDto {
   @ApiProperty({ example: 'Marisol Iglesias' })
   @IsString()
   @IsNotEmpty()

@@ -13,8 +13,18 @@ describe('AppsService', () => {
     business: { count: jest.fn().mockResolvedValue(24) },
     device: { count: jest.fn().mockResolvedValue(61) },
     license: { count: jest.fn().mockResolvedValue(3) },
-    offlineLicenseRequest: { count: jest.fn().mockResolvedValue(1) },
-    demoRequest: { count: jest.fn().mockResolvedValue(2) },
+    offlineLicenseRequest: {
+      groupBy: jest.fn().mockResolvedValue([
+        { app: 'absolute-pos', _count: { _all: 1 } },
+        { app: 'absolute-comanda', _count: { _all: 2 } },
+      ]),
+    },
+    demoRequest: {
+      groupBy: jest.fn().mockResolvedValue([
+        { app: 'absolute-pos', _count: { _all: 2 } },
+        { app: 'absolute-comanda', _count: { _all: 1 } },
+      ]),
+    },
     webQuoteRequest: { count: jest.fn().mockResolvedValue(4) },
   };
   const comanda = { request: jest.fn() };
@@ -57,10 +67,12 @@ describe('AppsService', () => {
       { activeCaja: null },
     ]);
     const stats = await statsOf('absolute-comanda');
-    expect(stats).toMatchObject({
+    expect(stats).toEqual({
       businesses: 2,
       activeLicenses: 1,
-      pending: null,
+      licensesToApprove: 2,
+      leadsToContact: 1,
+      pending: 3,
     });
     expect(comanda.request).toHaveBeenCalledWith('/businesses', {
       timeoutMs: 3000,
@@ -71,7 +83,20 @@ describe('AppsService', () => {
     comanda.request.mockRejectedValue(new BadGatewayException('caído'));
     const res = await service.overview();
     expect(res.apps[1].stats.businesses).toBeNull();
+    // Lo que sí vive en esta base se sigue contando.
+    expect(res.apps[1].stats.licensesToApprove).toBe(2);
     expect(res.apps[0].stats.businesses).toBe(24);
+  });
+
+  it('Agro: sin negocios propios, pendientes en 0 si no tiene solicitudes', async () => {
+    comanda.request.mockResolvedValue([]);
+    expect(await statsOf('absolute-agro')).toEqual({
+      businesses: null,
+      activeLicenses: null,
+      licensesToApprove: 0,
+      leadsToContact: 0,
+      pending: 0,
+    });
   });
 
   it('cotizaciones web son globales, no de una app', async () => {

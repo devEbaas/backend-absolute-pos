@@ -66,5 +66,10 @@ export const APPS: readonly AppDefinition[] = [
   },
 ];
 
+export const APP_SLUGS = APPS.map((app) => app.slug);
+
+/** La app de las filas y los clientes anteriores a la consola multi-app. */
+export const DEFAULT_APP: AppSlug = 'absolute-pos';
+
 export const isAppSlug = (value: unknown): value is AppSlug =>
   typeof value === 'string' && APPS.some((app) => app.slug === value);

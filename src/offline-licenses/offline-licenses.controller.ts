@@ -5,6 +5,8 @@ import type { Request } from 'express';
 import { AdminAccessGuard } from '../common/guards/admin-access.guard';
 import { CreateOfflineLicenseRequestDto } from './dto/create-offline-license-request.dto';
 import { OfflineLicensesService } from './offline-licenses.service';
+import { OptionalAppDto } from '../apps/app-field';
+import { ListOfflineLicenseRequestsQuery } from './dto/list-offline-license-requests.query';
 import { hours, minutes } from '@nestjs/throttler';
 import { ThrottleByIp } from '../common/throttle/throttle';
 
@@ -24,8 +26,11 @@ export class OfflineLicensesPublicController {
 
   @Get('status/:hardwareId')
   @ThrottleByIp(30, minutes(1))
-  getStatus(@Param('hardwareId') hardwareId: string) {
-    return this.offlineLicenses.getStatus(hardwareId);
+  getStatus(
+    @Param('hardwareId') hardwareId: string,
+    @Query() query: OptionalAppDto,
+  ) {
+    return this.offlineLicenses.getStatus(hardwareId, query.app);
   }
 }
 
@@ -40,8 +45,8 @@ export class OfflineLicensesAdminController {
   constructor(private readonly offlineLicenses: OfflineLicensesService) {}
 
   @Get()
-  findAll(@Query('status') status?: string) {
-    return this.offlineLicenses.findAll(status);
+  findAll(@Query() query: ListOfflineLicenseRequestsQuery) {
+    return this.offlineLicenses.findAll(query.status, query.app);
   }
 
   @Post(':id/approve')
