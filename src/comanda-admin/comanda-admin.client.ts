@@ -15,6 +15,8 @@ export interface ComandaRequest {
   body?: unknown;
   /** username del platform admin — solo auditoría del lado de comandas. */
   actor?: string;
+  /** Por defecto 10 s; el hub de apps usa menos para no esperar a comandas. */
+  timeoutMs?: number;
 }
 
 /**
@@ -58,7 +60,7 @@ export class ComandaAdminClient {
         method: opts.method ?? 'GET',
         headers,
         body: opts.body !== undefined ? JSON.stringify(opts.body) : undefined,
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(opts.timeoutMs ?? TIMEOUT_MS),
       });
     } catch (err) {
       this.logger.warn(
