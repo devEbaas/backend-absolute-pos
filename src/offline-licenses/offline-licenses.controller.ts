@@ -1,4 +1,13 @@
-import { Body, Controller, Get, Param, Post, Query, Req } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  Post,
+  Query,
+  Req,
+} from '@nestjs/common';
 import { UseGuards } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
 import type { Request } from 'express';
@@ -7,6 +16,7 @@ import { CreateOfflineLicenseRequestDto } from './dto/create-offline-license-req
 import { OfflineLicensesService } from './offline-licenses.service';
 import { OptionalAppDto } from '../apps/app-field';
 import { ListOfflineLicenseRequestsQuery } from './dto/list-offline-license-requests.query';
+import { MoveOfflineLicenseRequestDto } from './dto/move-offline-license-request.dto';
 import { hours, minutes } from '@nestjs/throttler';
 import { ThrottleByIp } from '../common/throttle/throttle';
 
@@ -52,6 +62,15 @@ export class OfflineLicensesAdminController {
   @Post(':id/approve')
   approve(@Param('id') id: string, @Req() req: Request) {
     return this.offlineLicenses.approve(id, req.platformAdmin?.id ?? null);
+  }
+
+  @Post(':id/app')
+  @HttpCode(200)
+  moveToApp(
+    @Param('id') id: string,
+    @Body() dto: MoveOfflineLicenseRequestDto,
+  ) {
+    return this.offlineLicenses.moveToApp(id, dto.app);
   }
 
   @Post(':id/reject')
