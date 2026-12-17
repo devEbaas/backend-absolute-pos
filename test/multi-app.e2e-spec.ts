@@ -149,6 +149,58 @@ describe('Multi-app: licencias offline y demos por app', () => {
     }
   });
 
+  it('mover una solicitud a otra app: conserva estado y clave; 409 si ya existe allá', async () => {
+    const legacy = await requestLicense({ hardwareId: HW }).expect(201);
+    await h
+      .http()
+      .post(`/admin/offline-license-requests/${legacy.body.id}/approve`)
+      .set('Authorization', admin())
+      .expect(201);
+    const before = await h.prisma.offlineLicenseRequest.findUniqueOrThrow({
+      where: { id: legacy.body.id },
+    });
+
+    const moved = await h
+      .http()
+      .post(`/admin/offline-license-requests/${legacy.body.id}/app`)
+      .set('Authorization', admin())
+      .send({ app: 'absolute-comanda' })
+      .expect(200);
+    expect(moved.body).toMatchObject({
+      app: 'absolute-comanda',
+      status: 'approved',
+      licenseKey: before.licenseKey,
+    });
+
+    // La instalación de Comanda la encuentra ya por su app.
+    const status = await h
+      .http()
+      .get(`/offline-licenses/status/${HW}?app=absolute-comanda`)
+      .expect(200);
+    expect(status.body.status).toBe('approved');
+
+    // Otra solicitud de la misma PC en POS no puede moverse encima.
+    const pos = await requestLicense({ hardwareId: HW }).expect(201);
+    await h
+      .http()
+      .post(`/admin/offline-license-requests/${pos.body.id}/app`)
+      .set('Authorization', admin())
+      .send({ app: 'absolute-comanda' })
+      .expect(409);
+
+    await h
+      .http()
+      .post(`/admin/offline-license-requests/${pos.body.id}/app`)
+      .set('Authorization', admin())
+      .send({ app: 'otra' })
+      .expect(400);
+    await h
+      .http()
+      .post(`/admin/offline-license-requests/${pos.body.id}/app`)
+      .send({ app: 'absolute-comanda' })
+      .expect(401);
+  });
+
   it('demos: app opcional al crear y filtro ?app= en la bandeja', async () => {
     const base = { name: 'Ana', edition: 'offline', contact: '999 123 4567' };
     const pos = await h.http().post('/demo-requests').send(base).expect(201);

@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOfflineLicenseRequestDto } from './dto/create-offline-license-request.dto';
 import { generateOfflineLicenseKey } from '../common/license-signing.util';
@@ -120,5 +125,38 @@ export class OfflineLicensesService {
     return this.prisma.offlineLicenseRequest.findUniqueOrThrow({
       where: { id },
     });
+  }
+
+  // Corrige de qué app es una solicitud: las de instalaciones de Comanda
+  // anteriores a v1.0.0-15 llegaron sin `app` y quedaron como de POS. No
+  // toca estado ni clave (la clave ya emitida sigue valiendo: la app de
+  // Comanda acepta la llave compartida). Si esa PC ya tiene solicitud en la
+  // app destino, 409: hay que resolver una de las dos a mano.
+  async moveToApp(id: string, app: AppSlug) {
+    const request = await this.prisma.offlineLicenseRequest.findUnique({
+      where: { id },
+    });
+    if (!request) {
+      throw new NotFoundException(
+        'Solicitud de licencia offline no encontrada',
+      );
+    }
+    if (request.app === app) return request;
+    try {
+      return await this.prisma.offlineLicenseRequest.update({
+        where: { id },
+        data: { app },
+      });
+    } catch (err) {
+      if (
+        err instanceof Prisma.PrismaClientKnownRequestError &&
+        err.code === 'P2002'
+      ) {
+        throw new ConflictException(
+          'Esa PC ya tiene una solicitud de licencia en la app destino',
+        );
+      }
+      throw err;
+    }
   }
 }
