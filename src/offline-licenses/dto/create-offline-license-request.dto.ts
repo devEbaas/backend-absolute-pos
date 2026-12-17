@@ -6,8 +6,11 @@ import {
   Matches,
   MaxLength,
 } from 'class-validator';
+import { OptionalAppDto } from '../../apps/app-field';
 
-export class CreateOfflineLicenseRequestDto {
+// `app` opcional (hereda de OptionalAppDto): las instalaciones de POS que ya
+// existen no lo mandan y siguen siendo de Absolute POS.
+export class CreateOfflineLicenseRequestDto extends OptionalAppDto {
   // 32 caracteres hex — ver generateHardwareId() en license.service.js del
   // cliente (sha256 truncado a 32 chars, mayúsculas).
   @ApiProperty({ example: 'A1B2C3D4E5F6G7H8I9J0K1L2M3N4O5P6' })

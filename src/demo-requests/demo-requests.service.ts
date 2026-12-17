@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateDemoRequestDto } from './dto/create-demo-request.dto';
+import type { AppSlug } from '../apps/apps.catalog';
 
 @Injectable()
 export class DemoRequestsService {
@@ -10,12 +11,12 @@ export class DemoRequestsService {
     return this.prisma.demoRequest.create({ data: dto });
   }
 
-  findAll(contacted?: string) {
+  findAll(contacted?: string, app?: AppSlug) {
     return this.prisma.demoRequest.findMany({
-      where:
-        contacted === undefined
-          ? undefined
-          : { contacted: contacted === 'true' },
+      where: {
+        ...(contacted === undefined ? {} : { contacted: contacted === 'true' }),
+        ...(app ? { app } : {}),
+      },
       orderBy: { createdAt: 'desc' },
     });
   }

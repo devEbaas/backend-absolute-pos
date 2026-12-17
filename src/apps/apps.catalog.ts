@@ -53,7 +53,13 @@ export const APPS: readonly AppDefinition[] = [
     letter: 'C',
     accent: '#b48cff',
     platforms: ['Windows', 'Android', 'Offline'],
-    sections: ['overview', 'comanda-businesses'],
+    // Generar clave manual llega con la llave propia de Comanda (B3).
+    sections: [
+      'overview',
+      'comanda-businesses',
+      'offline-licenses',
+      'demo-requests',
+    ],
   },
   {
     slug: 'absolute-agro',
@@ -65,6 +71,11 @@ export const APPS: readonly AppDefinition[] = [
     sections: ['overview'],
   },
 ];
+
+export const APP_SLUGS = APPS.map((app) => app.slug);
+
+/** La app de las filas y los clientes anteriores a la consola multi-app. */
+export const DEFAULT_APP: AppSlug = 'absolute-pos';
 
 export const isAppSlug = (value: unknown): value is AppSlug =>
   typeof value === 'string' && APPS.some((app) => app.slug === value);
