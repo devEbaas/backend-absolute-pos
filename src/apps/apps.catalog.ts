@@ -53,11 +53,11 @@ export const APPS: readonly AppDefinition[] = [
     letter: 'C',
     accent: '#b48cff',
     platforms: ['Windows', 'Android', 'Offline'],
-    // Generar clave manual llega con la llave propia de Comanda (B3).
     sections: [
       'overview',
       'comanda-businesses',
       'offline-licenses',
+      'generate-key',
       'demo-requests',
     ],
   },

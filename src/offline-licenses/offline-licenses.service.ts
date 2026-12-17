@@ -2,7 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service';
 import { CreateOfflineLicenseRequestDto } from './dto/create-offline-license-request.dto';
 import { generateOfflineLicenseKey } from '../common/license-signing.util';
-import { DEFAULT_APP, type AppSlug } from '../apps/apps.catalog';
+import { DEFAULT_APP, isAppSlug, type AppSlug } from '../apps/apps.catalog';
 
 @Injectable()
 export class OfflineLicensesService {
@@ -83,7 +83,10 @@ export class OfflineLicensesService {
       );
     }
 
-    const licenseKey = generateOfflineLicenseKey(request.hardwareId);
+    const licenseKey = generateOfflineLicenseKey(
+      request.hardwareId,
+      isAppSlug(request.app) ? request.app : DEFAULT_APP,
+    );
 
     const claim = await this.prisma.offlineLicenseRequest.updateMany({
       where: { id, status: 'pending' },
