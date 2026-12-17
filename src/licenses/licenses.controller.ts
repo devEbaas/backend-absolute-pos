@@ -57,7 +57,7 @@ export class LicensesAdminController {
   // del hardwareId que el admin pega en el dashboard.
   @Post('generate-key')
   generateKey(@Body() dto: GenerateLicenseKeyDto) {
-    return this.licenses.generateKey(dto.hardwareId);
+    return this.licenses.generateKey(dto.hardwareId, dto.app);
   }
 
   @Post(':id/approve')

@@ -1,4 +1,4 @@
-import { generateKeyPairSync } from 'crypto';
+import { generateKeyPairSync, verify } from 'crypto';
 import { createHarness, Harness, resetDb } from './helpers/harness';
 
 // Consola multi-app (fase 2 · B2): licencias offline y demos llevan `app`.
@@ -98,6 +98,55 @@ describe('Multi-app: licencias offline y demos por app', () => {
       .expect(200);
     expect(comanda.body).toHaveLength(1);
     expect(comanda.body[0].app).toBe('absolute-comanda');
+  });
+
+  it('B3: con llave propia de Comanda, su aprobación y la clave manual firman con ella', async () => {
+    const own = generateKeyPairSync('ed25519', {
+      privateKeyEncoding: { type: 'pkcs8', format: 'pem' },
+      publicKeyEncoding: { type: 'spki', format: 'pem' },
+    });
+    process.env.OFFLINE_LICENSE_PRIVATE_KEY_COMANDA = Buffer.from(
+      own.privateKey,
+    ).toString('base64');
+    try {
+      const valid = (key: string) =>
+        verify(
+          null,
+          Buffer.from(HW, 'utf8'),
+          own.publicKey,
+          Buffer.from(key.replace(/^POS2-/, ''), 'hex'),
+        );
+      const req = await requestLicense({
+        hardwareId: HW,
+        app: 'absolute-comanda',
+      }).expect(201);
+      const approved = await h
+        .http()
+        .post(`/admin/offline-license-requests/${req.body.id}/approve`)
+        .set('Authorization', admin())
+        .expect(201);
+      expect(valid(approved.body.licenseKey)).toBe(true);
+
+      const manual = await h
+        .http()
+        .post('/admin/license-requests/generate-key')
+        .set('Authorization', admin())
+        .send({ hardwareId: HW, app: 'absolute-comanda' })
+        .expect(201);
+      expect(manual.body.app).toBe('absolute-comanda');
+      expect(valid(manual.body.licenseKey)).toBe(true);
+
+      // POS sigue con la compartida.
+      const pos = await h
+        .http()
+        .post('/admin/license-requests/generate-key')
+        .set('Authorization', admin())
+        .send({ hardwareId: HW })
+        .expect(201);
+      expect(valid(pos.body.licenseKey)).toBe(false);
+    } finally {
+      delete process.env.OFFLINE_LICENSE_PRIVATE_KEY_COMANDA;
+    }
   });
 
   it('demos: app opcional al crear y filtro ?app= en la bandeja', async () => {
