@@ -24,6 +24,7 @@ import { DemoRequestsModule } from './demo-requests/demo-requests.module';
 import { OfflineLicensesModule } from './offline-licenses/offline-licenses.module';
 import { WebQuoteRequestsModule } from './web-quote-requests/web-quote-requests.module';
 import { ComandaAdminModule } from './comanda-admin/comanda-admin.module';
+import { ImageDevicesModule } from './image-devices/image-devices.module';
 import { AppsModule } from './apps/apps.module';
 import { BillingModule } from './billing/billing.module';
 
@@ -53,6 +54,7 @@ import { BillingModule } from './billing/billing.module';
     OfflineLicensesModule,
     WebQuoteRequestsModule,
     ComandaAdminModule,
+    ImageDevicesModule,
     AppsModule,
     BillingModule,
   ],

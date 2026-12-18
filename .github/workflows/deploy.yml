@@ -64,6 +64,8 @@ jobs:
           HOST: ${{ vars.HOST }}
           COMANDA_API_URL: ${{ vars.COMANDA_API_URL }}
           COMANDA_ADMIN_API_KEY: ${{ secrets.COMANDA_ADMIN_API_KEY }}
+          IMAGES_WORKER_URL: ${{ vars.IMAGES_WORKER_URL }}
+          IMAGES_ADMIN_API_KEY: ${{ secrets.IMAGES_ADMIN_API_KEY }}
         run: |
           cat > deploy.env <<ENVEOF
           NODE_ENV=$NODE_ENV
@@ -82,6 +84,9 @@ jobs:
 
           COMANDA_API_URL=$COMANDA_API_URL
           COMANDA_ADMIN_API_KEY=$COMANDA_ADMIN_API_KEY
+
+          IMAGES_WORKER_URL=$IMAGES_WORKER_URL
+          IMAGES_ADMIN_API_KEY=$IMAGES_ADMIN_API_KEY
 
           TRUST_PROXY=${TRUST_PROXY:-loopback}
           SWAGGER_ENABLED=${SWAGGER_ENABLED:-false}
