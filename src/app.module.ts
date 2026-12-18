@@ -25,6 +25,7 @@ import { OfflineLicensesModule } from './offline-licenses/offline-licenses.modul
 import { WebQuoteRequestsModule } from './web-quote-requests/web-quote-requests.module';
 import { ComandaAdminModule } from './comanda-admin/comanda-admin.module';
 import { AppsModule } from './apps/apps.module';
+import { BillingModule } from './billing/billing.module';
 
 @Module({
   imports: [
@@ -53,6 +54,7 @@ import { AppsModule } from './apps/apps.module';
     WebQuoteRequestsModule,
     ComandaAdminModule,
     AppsModule,
+    BillingModule,
   ],
 })
 export class AppModule {}

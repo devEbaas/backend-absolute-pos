@@ -615,3 +615,69 @@ model SyncLogEntry {
   @@index([businessId, seq])
   @@map("sync_log")
 }
+
+// ---------------------------------------------------------------------
+// Cobranza (informativa) — registro de pagos de cada negocio de la consola
+// multi-app (admin móvil). NUNCA bloquea negocios, cajas, licencias ni sync:
+// ningún otro módulo lee estas tablas.
+// ---------------------------------------------------------------------
+
+// Plan de pago de un negocio de cualquier app. businessId es el id del
+// negocio en SU app (uuid de Business para Absolute POS, id opaco del
+// servidor de comandas para Absolute Comanda): sin FK a propósito.
+model BillingPlan {
+  id           String   @id @default(uuid()) @db.Uuid
+  app          String   @default("absolute-pos")
+  businessId   String   @map("business_id")
+  // Copia del nombre para listados y el mensaje de WhatsApp sin consultar
+  // a la app del negocio; se refresca al guardar el plan.
+  businessName String   @map("business_name")
+  // Siempre MXN.
+  amount       Decimal  @db.Decimal(12, 2)
+  // "monthly" | "yearly"
+  frequency    String   @default("monthly")
+  // 1..31; en meses más cortos vence el último día del mes.
+  dueDay       Int      @map("due_day")
+  // Primer vencimiento que se cobra (anual: su mes es el del cobro).
+  startDate    DateTime @map("start_date") @db.Date
+  // Días antes del vencimiento en que el estado pasa a "vence pronto".
+  reminderDays Int      @default(3) @map("reminder_days")
+  contactName  String?  @map("contact_name")
+  contactPhone String?  @map("contact_phone")
+  notes        String?
+  paused       Boolean  @default(false)
+  createdBy    String?  @map("created_by")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  payments BillingPayment[]
+
+  @@unique([app, businessId])
+  @@map("billing_plans")
+}
+
+// Pago registrado a mano. Cubre `periods` vencimientos seguidos desde
+// coversFrom; coversUntil es el vencimiento siguiente al último cubierto
+// (exclusivo). Se anula, nunca se borra.
+model BillingPayment {
+  id          String      @id @default(uuid()) @db.Uuid
+  planId      String      @map("plan_id") @db.Uuid
+  plan        BillingPlan @relation(fields: [planId], references: [id], onDelete: Cascade)
+  amount      Decimal     @db.Decimal(12, 2)
+  paidAt      DateTime    @map("paid_at") @db.Date
+  coversFrom  DateTime    @map("covers_from") @db.Date
+  periods     Int         @default(1)
+  coversUntil DateTime    @map("covers_until") @db.Date
+  // "transfer" | "cash" | "card" | "other"
+  method      String?
+  reference   String?
+  note        String?
+  recordedBy  String?     @map("recorded_by")
+  voidedAt    DateTime?   @map("voided_at")
+  voidedBy    String?     @map("voided_by")
+  voidReason  String?     @map("void_reason")
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  @@index([planId, coversFrom])
+  @@map("billing_payments")
+}
