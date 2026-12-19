@@ -283,6 +283,9 @@ model Product {
   purchaseCost    Decimal   @map("purchase_cost") @db.Decimal(12, 2)
   tipoVenta       String    @default("UNIDAD") @map("tipo_venta")
   imagePath       String?   @map("image_path")
+  // Ruta del objeto en el bucket R2 de imágenes (products/<id>_<hash>.webp), no la
+  // URL: la base pública vive en la configuración de cada POS.
+  imageKey        String?   @map("image_key")
   active          Boolean   @default(true)
   parentProductId String?   @map("parent_product_id") @db.Uuid
   parentProduct   Product?  @relation("ProductParent", fields: [parentProductId], references: [id])
