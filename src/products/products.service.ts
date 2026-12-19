@@ -242,6 +242,7 @@ export class ProductsService implements SyncResource<ProductSyncItemDto> {
         purchaseCost,
         tipoVenta,
         imagePath: dto.imagePath ?? null,
+        imageKey: dto.imageKey ?? null,
         active: dto.active ?? true,
         parentProductId,
         unitsPerPack: round4(dto.unitsPerPack ?? 1),
@@ -365,6 +366,7 @@ export class ProductsService implements SyncResource<ProductSyncItemDto> {
         tipoVenta,
         imagePath:
           dto.imagePath !== undefined ? dto.imagePath : existing.imagePath,
+        imageKey: dto.imageKey !== undefined ? dto.imageKey : existing.imageKey,
         active,
         parentProductId,
         unitsPerPack: isGiven(dto.unitsPerPack)

@@ -140,4 +140,49 @@ describe('imageKey de productos en sync', () => {
     expect(edited.body.imageKey).toBe(KEY);
     expect(await storedKey(withPhoto.uuid)).toBe(KEY);
   });
+
+  it('la app móvil guarda imageKey con PATCH y el escritorio lo recibe por pull', async () => {
+    const ana = await login(
+      h,
+      seed,
+      await seedUser(h.prisma, seed.business.id),
+    );
+    const item = productPush();
+    await push([item]).expect(201);
+
+    const patched = await h
+      .http()
+      .patch(`/products/${item.uuid}`)
+      .set('Authorization', ana.bearer)
+      .send({ imageKey: KEY })
+      .expect(200);
+    expect(patched.body.imageKey).toBe(KEY);
+    expect(await storedKey(item.uuid)).toBe(KEY);
+
+    const pull = await h
+      .http()
+      .get('/sync/pull')
+      .query({ since: '0', tables: 'products' })
+      .set('Authorization', `Bearer ${seed.deviceKey}`)
+      .expect(200);
+    const pulled = (
+      pull.body.products as { uuid: string; imageKey: unknown }[]
+    ).find((p) => p.uuid === item.uuid);
+    expect(pulled?.imageKey).toBe(KEY);
+
+    await h
+      .http()
+      .patch(`/products/${item.uuid}`)
+      .set('Authorization', ana.bearer)
+      .send({ imageKey: null })
+      .expect(200);
+    expect(await storedKey(item.uuid)).toBeNull();
+
+    await h
+      .http()
+      .patch(`/products/${item.uuid}`)
+      .set('Authorization', ana.bearer)
+      .send({ imageKey: 'x'.repeat(181) })
+      .expect(400);
+  });
 });
