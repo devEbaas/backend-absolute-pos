@@ -143,6 +143,8 @@ export class ProductsService implements SyncResource<ProductSyncItemDto> {
       purchaseCost: Number(row.purchaseCost),
       tipoVenta: row.tipoVenta,
       imagePath: row.imagePath,
+      // Foto en R2 que subió una caja de escritorio; la app la baja de la URL pública.
+      imageKey: row.imageKey,
       active: row.active,
       parentProductId: row.parentProductId,
       unitsPerPack,
