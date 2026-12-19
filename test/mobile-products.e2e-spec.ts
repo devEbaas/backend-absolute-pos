@@ -20,6 +20,7 @@ const PRODUCT_KEYS = [
   'description',
   'effectiveStock',
   'id',
+  'imageKey',
   'imagePath',
   'location',
   'minStock',

@@ -2,8 +2,10 @@ import { randomUUID } from 'crypto';
 import {
   createHarness,
   Harness,
+  login,
   resetDb,
   seedBusiness,
+  seedUser,
   Seed,
 } from './helpers/harness';
 
@@ -108,5 +110,34 @@ describe('imageKey de productos en sync', () => {
     );
     expect(byId[withPhoto.uuid]).toBe(KEY);
     expect(byId[without.uuid]).toBeNull();
+  });
+
+  it('la app móvil recibe imageKey en /products/with-stock y un PATCH no lo borra', async () => {
+    const ana = await login(
+      h,
+      seed,
+      await seedUser(h.prisma, seed.business.id),
+    );
+    const withPhoto = productPush({ imageKey: KEY });
+    await push([withPhoto]).expect(201);
+
+    const list = await h
+      .http()
+      .get('/products/with-stock')
+      .set('Authorization', ana.bearer)
+      .expect(200);
+    const row = (list.body as { id: string; imageKey: unknown }[]).find(
+      (p) => p.id === withPhoto.uuid,
+    );
+    expect(row?.imageKey).toBe(KEY);
+
+    const edited = await h
+      .http()
+      .patch(`/products/${withPhoto.uuid}`)
+      .set('Authorization', ana.bearer)
+      .send({ name: 'Cerveza oscura' })
+      .expect(200);
+    expect(edited.body.imageKey).toBe(KEY);
+    expect(await storedKey(withPhoto.uuid)).toBe(KEY);
   });
 });
