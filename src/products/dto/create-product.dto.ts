@@ -7,6 +7,7 @@ import {
   IsString,
   IsUUID,
   Min,
+  MaxLength,
 } from 'class-validator';
 
 export class CreateProductDto {
@@ -51,6 +52,14 @@ export class CreateProductDto {
   @IsOptional()
   @IsString()
   imagePath?: string | null;
+
+  // Foto en R2 que subió el POS móvil o el de escritorio (`products/<id>_<hash>.webp`). Ausente conserva; `null`
+  // la quita. La valida el Worker al subir; aquí solo el tamaño, como en el DTO de sync.
+  @ApiProperty({ required: false, nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(180)
+  imageKey?: string | null;
 
   @ApiProperty({ required: false, default: true })
   @IsOptional()
