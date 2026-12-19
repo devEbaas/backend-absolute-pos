@@ -6,6 +6,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  MaxLength,
 } from 'class-validator';
 
 // Shape pushed by a device for one product row. `uuid` is the
@@ -48,6 +49,14 @@ export class ProductSyncItemDto {
   @IsOptional()
   @IsString()
   imagePath?: string | null;
+
+  // Foto del producto en el servicio de imágenes (POS >= 1.5.20). Ausente
+  // (POS viejos, app móvil) conserva la guardada; null la quita.
+  @ApiProperty({ required: false, nullable: true })
+  @IsOptional()
+  @IsString()
+  @MaxLength(180)
+  imageKey?: string | null;
 
   @ApiProperty()
   @IsBoolean()

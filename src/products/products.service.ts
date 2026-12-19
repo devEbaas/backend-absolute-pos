@@ -522,6 +522,7 @@ export class ProductsService implements SyncResource<ProductSyncItemDto> {
       purchaseCost: Number(row.purchaseCost),
       tipoVenta: row.tipoVenta,
       imagePath: row.imagePath,
+      imageKey: row.imageKey,
       active: row.active,
       parentProductUuid: row.parentProductId,
       unitsPerPack: Number(row.unitsPerPack),
@@ -570,6 +571,9 @@ export class ProductsService implements SyncResource<ProductSyncItemDto> {
         purchaseCost: dto.purchaseCost,
         tipoVenta: dto.tipoVenta,
         imagePath: dto.imagePath ?? null,
+        // Sin la clave no se toca: un POS viejo no debe borrar la foto que
+        // subió otra terminal.
+        ...(dto.imageKey === undefined ? {} : { imageKey: dto.imageKey }),
         active: dto.active,
         parentProductId: storedParentId,
         unitsPerPack: dto.unitsPerPack,
